@@ -58,3 +58,7 @@ After changing `internal/settings`, run `wails3 task generate`.
 ## contributing
 
 Contributions are welcome! Open an issue or submit a pull request.
+
+## license
+
+[MIT](LICENSE)
