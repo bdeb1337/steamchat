@@ -2,6 +2,26 @@
 
 All notable changes to this project are listed here.
 
+## [0.3.0](https://github.com/bdeb1337/steamchat/compare/v0.2.2...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* notifications with Steam's message sound and a Dock unread count ([03553d1](https://github.com/bdeb1337/steamchat/commit/03553d13631a25f02abbfd22e42eb464f4bdc178))
+* replace the Electron app with a Wails app ([03553d1](https://github.com/bdeb1337/steamchat/commit/03553d13631a25f02abbfd22e42eb464f4bdc178))
+* settings page with sign out, launch at login and a live connection status ([03553d1](https://github.com/bdeb1337/steamchat/commit/03553d13631a25f02abbfd22e42eb464f4bdc178))
+* tray status menu with unread and invisible icons ([03553d1](https://github.com/bdeb1337/steamchat/commit/03553d13631a25f02abbfd22e42eb464f4bdc178))
+* voice chat in 1-on-1 calls ([03553d1](https://github.com/bdeb1337/steamchat/commit/03553d13631a25f02abbfd22e42eb464f4bdc178))
+
+
+### Bug Fixes
+
+* **deps:** bump deps ([52e31fd](https://github.com/bdeb1337/steamchat/commit/52e31fdc558e33f501f15dfaf06f79fbdbfab842))
+* **deps:** bump electron to v43 and js-yaml to v5 ([f75e3fc](https://github.com/bdeb1337/steamchat/commit/f75e3fc9a59a5781663bd54170fa37b267e8b5ee))
+* harden steam URL navigation and preload cleanup ([ec3948e](https://github.com/bdeb1337/steamchat/commit/ec3948e6f2f5a9f6f682fbbc99d2b700b60a0a93))
+* keep a hidden chat window connected and follow system idle for Away ([03553d1](https://github.com/bdeb1337/steamchat/commit/03553d13631a25f02abbfd22e42eb464f4bdc178))
+* reload Steam chat when it fails to load or disconnects ([03553d1](https://github.com/bdeb1337/steamchat/commit/03553d13631a25f02abbfd22e42eb464f4bdc178))
+
 ## [0.2.2](https://github.com/bdeb1337/steamchat/compare/v0.2.1...v0.2.2) (2026-06-16)
 
 
