@@ -36,8 +36,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
-            name: macos-universal
           - os: windows-latest
             name: windows-amd64
           - os: ubuntu-latest
@@ -58,7 +56,7 @@ jobs:
           go-version-file: go.mod
 
       - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
+        run: go install "github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}"
 
       - name: Build
         env:
@@ -66,10 +64,6 @@ jobs:
         run: |
           mkdir -p dist
           case "${{ matrix.name }}" in
-            macos-universal)
-              wails3 task darwin:package:universal
-              ditto -c -k --keepParent bin/steamchat.app "dist/steamchat-${TAG}-macos-universal.zip"
-              ;;
             windows-amd64)
               wails3 task build
               7z a "dist/steamchat-${TAG}-windows-amd64.zip" ./bin/steamchat.exe
@@ -87,10 +81,81 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  build_macos:
+    needs: release
+    if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.release_created == 'true' }}
+    runs-on: macos-latest
+    # The release environment holds the signing secrets. It only allows main
+    # and waits for the owner's approval before this job starts.
+    environment: release
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Install Wails CLI
+        run: go install "github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}"
+
+      - name: Build universal app
+        run: wails3 task darwin:package:universal
+
+      - name: Import signing certificate
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(openssl rand -hex 24)
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf '%s' "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          curl -fsSL -o "$RUNNER_TEMP/DeveloperIDG2CA.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+          security add-certificates -k "$keychain" "$RUNNER_TEMP/DeveloperIDG2CA.cer" || true
+          # Keep the existing search list; each entry is its own argument.
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$keychain"
+
+      - name: Sign, notarize and staple
+        env:
+          TAG: ${{ needs.release.outputs.tag_name }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          export SIGN_KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          export NOTARY_KEY_PATH="$RUNNER_TEMP/notary.p8"
+          (umask 077 && printf '%s\n' "$NOTARY_KEY_P8" > "$NOTARY_KEY_PATH")
+          build/darwin/sign.sh bin/steamchat.app "dist/steamchat-${TAG}-macos-universal.zip"
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/cert.p12"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: steamchat-macos-universal
+          path: dist/*
+          if-no-files-found: error
+
   publish_release:
     needs:
       - release
       - build
+      - build_macos
     if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.release_created == 'true' }}
     runs-on: ubuntu-latest
     steps:
