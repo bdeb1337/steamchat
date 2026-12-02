@@ -40,7 +40,7 @@ tasks:
     summary: Builds the committed settings stylesheet
     deps: [tools:tailwind]
     cmds:
-      - '{{.TAILWIND_EXTRA}} -i settings.input.css -o static/settings.css --minify'
+      - '{{.TAILWIND_EXTRA}} -i internal/settings/settings.input.css -o internal/settings/static/settings.css --minify'
 
   generate:
     summary: Regenerates templ code and the settings stylesheet

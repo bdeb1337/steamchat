@@ -143,7 +143,7 @@ GTK 4.10 or newer.
 
 The settings page uses `templ` and htmx 2.0.11, styled with Tailwind and
 daisyUI. Generated code and CSS are committed. After you change
-`settings.templ`, `settings.go` or `settings.input.css`, run:
+the files in `internal/settings/`, run:
 
 ```sh
 wails3 task generate          # templ + CSS; downloads tailwindcss-extra into .tools/
@@ -151,25 +151,21 @@ wails3 task generate          # templ + CSS; downloads tailwindcss-extra into .t
 
 ### Source layout
 
-- `main.go`: windows, tray, notifications, close and minimize handling, the
-  load watchdog.
-- `config.go`: the YAML config file.
-- `autostart*.go`: launch at login.
-- `settings.go`, `settings.templ`, `settings.input.css`, `static/`: the
-  settings page. `chat_status.go` feeds its connection card.
-- `persona.go`, `tray_icons.go`, `trayicons/`: tray icon and status.
-- `steam_chrome.go`, `mouse_nav.go`, `notification_click.go`,
-  `link_script.go`, `page_ready.go`, `page_bridge.go`: scripts that steamchat
-  injects into Steam's chat page.
-- `voice_compat.go`: Steam's web voice chat accepts Chrome only and calls
-  Chrome-era APIs. This script reports a Chrome user agent and fills in the
-  APIs WebKit lacks.
-- `hidden_prime_darwin.go`, `keep_awake_darwin.go`: macOS keeps a hidden
-  web page asleep. These files boot chat in an invisible window and set WebKit
-  flags so macOS does not suspend the page about four minutes after you hide
-  it.
-- `idle*.go`: passes your computer's idle time to Steam (macOS and Windows).
-- `website_data_darwin.go`: clears WebKit's data for Sign out.
+`main.go` only starts `internal/app`. The packages under `internal/`:
+
+- `app`: the chat and settings windows, tray, Dock, notifications, and the
+  glue between Steam's page and the OS.
+- `steampage`: everything that runs inside Steam's chat page. It holds the
+  injected scripts and `Parse`, which validates the messages they post back.
+  `voice_compat.go` makes Steam's Chrome-only voice chat run in WebKit.
+- `chatload`: the page load status shown in settings, and the watchdog that
+  reloads a load that never finishes.
+- `settings`: the settings page (`templ`, htmx, Tailwind + daisyUI CSS in
+  `static/`).
+- `config`: the YAML settings file.
+- `autostart`: launch at login per OS.
+- `platform`: native hooks. On macOS they keep a hidden chat page running,
+  read the idle time and clear web data for Sign out; other systems get stubs.
 
 ## Contributing
 

@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   macos:
+    # The Gitea runners have no macOS host.
+    if: github.server_url == 'https://github.com'
     runs-on: macos-latest
     steps:
       - name: Check out code

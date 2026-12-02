@@ -6,7 +6,7 @@
       "release-type": "simple",
       "package-name": "steamchat",
       "extra-files": [
-        "version.go",
+        "internal/app/version.go",
         "build/config.yml",
         "build/darwin/Info.plist",
         "build/darwin/Info.dev.plist",
