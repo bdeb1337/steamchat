@@ -11,26 +11,48 @@ permissions:
   contents: read
 
 jobs:
-  sanity:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Check generated templ code
+        run: |
+          go tool templ generate
+          git diff --exit-code -- '*_templ.go'
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race -count=1 ./...
+
+  linux:
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
         uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - name: Set up Go
+        uses: actions/setup-go@v6
         with:
-          node-version: 25
-          cache: npm
+          go-version-file: go.mod
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Vet
+        run: go vet -tags purego ./...
 
-      - name: Lint sources
-        run: npm run lint
+      - name: Test
+        run: go test -race -tags purego -count=1 ./...
 
-      - name: Run unit tests
-        run: npm test
-
-      - name: Build unpacked app
-        run: npm run build -- --dir
+      - name: Vet and build for Windows
+        env:
+          GOOS: windows
+        run: |
+          go vet ./...
+          go build -o /dev/null .

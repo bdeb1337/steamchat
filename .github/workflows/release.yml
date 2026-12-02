@@ -10,6 +10,9 @@ permissions:
   issues: write
   pull-requests: write
 
+env:
+  WAILS_VERSION: v3.1.0
+
 jobs:
   release:
     if: github.server_url == 'https://github.com'
@@ -23,98 +26,81 @@ jobs:
         id: release
         uses: googleapis/release-please-action@v5
         with:
-          release-type: node
-          include-component-in-tag: false
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
 
-  release_win:
+  build:
     needs: release
     if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.release_created == 'true' }}
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macos-universal
+          - os: windows-latest
+            name: windows-amd64
+          - os: ubuntu-latest
+            name: linux-amd64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Check out code
         uses: actions/checkout@v6
         with:
           ref: ${{ needs.release.outputs.sha }}
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - name: Set up Go
+        uses: actions/setup-go@v6
         with:
-          node-version: 25
+          go-version-file: go.mod
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
 
-      - name: Build app
-        run: npm run build:win
+      - name: Build
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: steamchat-windows
-          path: dist/**
-          if-no-files-found: error
-
-  release_linux:
-    needs: release
-    if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.release_created == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out code
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ needs.release.outputs.sha }}
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 25
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      - name: Install build dependencies
+          TAG: ${{ needs.release.outputs.tag_name }}
         run: |
-          sudo apt update
-          sudo apt install -y flatpak flatpak-builder libarchive-tools
+          mkdir -p dist
+          case "${{ matrix.name }}" in
+            macos-universal)
+              wails3 task darwin:package:universal
+              ditto -c -k --keepParent bin/steamchat.app "dist/steamchat-${TAG}-macos-universal.zip"
+              ;;
+            windows-amd64)
+              wails3 task windows:build
+              7z a "dist/steamchat-${TAG}-windows-amd64.zip" ./bin/steamchat.exe
+              ;;
+            linux-amd64)
+              wails3 task linux:build
+              tar -czf "dist/steamchat-${TAG}-linux-amd64.tar.gz" -C bin steamchat
+              ;;
+          esac
 
-      - name: Build app
-        run: npm run build:linux
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload Linux artifacts
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: steamchat-linux
-          path: dist/**
+          name: steamchat-${{ matrix.name }}
+          path: dist/*
           if-no-files-found: error
 
   publish_release:
     needs:
       - release
-      - release_win
-      - release_linux
+      - build
     if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.release_created == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Download Windows artifacts
+      - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
-          name: steamchat-windows
-          path: artifacts/windows
-
-      - name: Download Linux artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: steamchat-linux
-          path: artifacts/linux
+          path: artifacts
+          merge-multiple: true
 
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          while IFS= read -r -d '' artifact; do
-            gh release upload --repo "${{ github.repository }}" "${{ needs.release.outputs.tag_name }}" "$artifact" --clobber
-          done < <(find artifacts/windows artifacts/linux -type f -print0)
+        run: gh release upload --repo "${{ github.repository }}" "${{ needs.release.outputs.tag_name }}" artifacts/* --clobber

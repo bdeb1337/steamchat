@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "include-component-in-tag": false,
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "package-name": "steamchat",
+      "extra-files": [
+        "version.go",
+        "build/config.yml",
+        "build/darwin/Info.plist",
+        "build/darwin/Info.dev.plist",
+        "build/linux/nfpm/nfpm.yaml",
+        "build/windows/wails.exe.manifest",
+        "build/windows/nsis/wails_tools.nsh",
+        { "type": "json", "path": "build/windows/info.json", "jsonpath": "$.fixed.file_version" },
+        { "type": "json", "path": "build/windows/info.json", "jsonpath": "$.fixed.product_version" },
+        { "type": "json", "path": "build/windows/info.json", "jsonpath": "$.info['0409'].FileVersion" },
+        { "type": "json", "path": "build/windows/info.json", "jsonpath": "$.info['0409'].ProductVersion" }
+      ]
+    }
+  }
+}

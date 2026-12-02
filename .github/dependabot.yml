@@ -1,7 +1,6 @@
 version: 2
 updates:
-  # Enable version updates for npm
-  - package-ecosystem: "npm"
+  - package-ecosystem: "gomod"
     directory: "/"
     schedule:
       interval: "weekly"
@@ -17,19 +16,23 @@ updates:
       include: "scope"
     assignees:
       - "bdeb1337"
-    # Group all minor and patch updates together
     groups:
-      development-dependencies:
-        dependency-type: "development"
+      go-dependencies:
         update-types:
           - "minor"
           - "patch"
-      production-dependencies:
-        dependency-type: "production"
-        update-types:
-          - "minor"
-          - "patch"
-    # Ignore major version updates (require manual review)
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "13:37"
+      timezone: "Europe/Brussels"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "ci"
