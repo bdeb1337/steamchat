@@ -71,11 +71,11 @@ jobs:
               ditto -c -k --keepParent bin/steamchat.app "dist/steamchat-${TAG}-macos-universal.zip"
               ;;
             windows-amd64)
-              wails3 task windows:build
+              wails3 task build
               7z a "dist/steamchat-${TAG}-windows-amd64.zip" ./bin/steamchat.exe
               ;;
             linux-amd64)
-              wails3 task linux:build
+              wails3 task build
               tar -czf "dist/steamchat-${TAG}-linux-amd64.tar.gz" -C bin steamchat
               ;;
           esac
