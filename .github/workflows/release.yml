@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+  # Rebuilds and uploads the assets of an existing release.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v0.3.0
+        required: true
 
 permissions:
   contents: write
@@ -18,11 +24,12 @@ jobs:
     if: github.server_url == 'https://github.com'
     runs-on: ubuntu-latest
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-      sha: ${{ steps.release.outputs.sha }}
+      build: ${{ inputs.tag != '' || steps.release.outputs.release_created == 'true' }}
+      tag_name: ${{ inputs.tag || steps.release.outputs.tag_name }}
+      sha: ${{ inputs.tag || steps.release.outputs.sha }}
     steps:
       - name: Run release-please
+        if: github.event_name == 'push'
         id: release
         uses: googleapis/release-please-action@v5
         with:
@@ -31,7 +38,7 @@ jobs:
 
   build:
     needs: release
-    if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.release_created == 'true' }}
+    if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.build == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -55,8 +62,9 @@ jobs:
         with:
           go-version-file: go.mod
 
+      # Without purego, the Linux CLI build needs the GTK and WebKit headers.
       - name: Install Wails CLI
-        run: go install "github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}"
+        run: go install ${{ runner.os == 'Linux' && '-tags purego' || '' }} "github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}"
 
       - name: Build
         env:
@@ -83,7 +91,7 @@ jobs:
 
   build_macos:
     needs: release
-    if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.release_created == 'true' }}
+    if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.build == 'true' }}
     runs-on: macos-latest
     # The release environment holds the signing secrets. It only allows main
     # and waits for the owner's approval before this job starts.
@@ -156,7 +164,7 @@ jobs:
       - release
       - build
       - build_macos
-    if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.release_created == 'true' }}
+    if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.build == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Download artifacts
