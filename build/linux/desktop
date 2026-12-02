@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=steamchat
+Comment=Steam chat in a native window, with tray, notifications and voice
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/steamchat %u
+Terminal=false
+Type=Application
+Icon=steamchat
+Categories=Utility;
+StartupWMClass=steamchat
+
+ 

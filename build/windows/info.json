@@ -1,0 +1,17 @@
+{
+	"fixed": {
+		"file_version": "0.3.0",
+		"product_version": "0.3.0"
+	},
+	"info": {
+		"0409": {
+			"FileVersion": "0.3.0",
+			"ProductVersion": "0.3.0",
+			"CompanyName": "bdeb1337",
+			"FileDescription": "Steam chat in a native window, with tray, notifications and voice",
+			"LegalCopyright": "© 2026 bdeb1337",
+			"ProductName": "steamchat",
+			"Comments": "Wails v3 build of steamchat"
+		}
+	}
+}

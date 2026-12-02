@@ -1,4 +1,6 @@
-node_modules
-dist
-js-dump
 .DS_Store
+.task
+.tools
+.wails
+bin
+build/linux/*.desktop

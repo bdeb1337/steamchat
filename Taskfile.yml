@@ -1,0 +1,76 @@
+version: '3'
+
+vars:
+  APP_NAME: "steamchat"
+  BIN_DIR: "bin"
+  # Target OS for build/package/run. Defaults to the host OS, and is overridden
+  # by `wails3 build GOOS=...` (or the GOOS env var) for cross-compilation. The
+  # tasks below dispatch to the matching platform Taskfile via this variable.
+  GOOS: '{{.GOOS | default OS}}'
+  # This host ships GTK 4.8, below the GTK 4.10 the cgo backend needs for its
+  # file dialogs. Wails' purego backend supports GTK 4.8, so Linux builds default
+  # to it. Passing EXTRA_TAGS explicitly still overrides this.
+  DEFAULT_EXTRA_TAGS: '{{ternary "purego" "" (eq .GOOS "linux")}}'
+  # Tailwind + daisyUI standalone CLI for the settings stylesheet (gitignored).
+  TAILWIND_EXTRA_VERSION: "v2.10.35"
+  TAILWIND_EXTRA: ".tools/tailwindcss-extra"
+
+includes:
+  common: ./build/Taskfile.yml
+  windows: ./build/windows/Taskfile.yml
+  darwin: ./build/darwin/Taskfile.yml
+  linux: ./build/linux/Taskfile.yml
+
+tasks:
+  tools:tailwind:
+    summary: Downloads the pinned tailwindcss-extra (Tailwind + daisyUI) into .tools
+    status:
+      - test -x {{.TAILWIND_EXTRA}}
+      - '{{.TAILWIND_EXTRA}} --help 2>&1 | head -1 | grep -q tailwindcss'
+    vars:
+      TW_OS: '{{if eq OS "darwin"}}macos{{else if eq OS "windows"}}windows{{else}}linux{{end}}'
+      TW_ARCH: '{{if eq ARCH "amd64"}}x64{{else}}arm64{{end}}'
+      TW_EXT: '{{if eq OS "windows"}}.exe{{end}}'
+    cmds:
+      - mkdir -p .tools
+      - curl -fsSL -o {{.TAILWIND_EXTRA}} https://github.com/dobicinaitis/tailwind-cli-extra/releases/download/{{.TAILWIND_EXTRA_VERSION}}/tailwindcss-extra-{{.TW_OS}}-{{.TW_ARCH}}{{.TW_EXT}}
+      - chmod +x {{.TAILWIND_EXTRA}}
+
+  css:
+    summary: Builds the committed settings stylesheet
+    deps: [tools:tailwind]
+    cmds:
+      - '{{.TAILWIND_EXTRA}} -i settings.input.css -o static/settings.css --minify'
+
+  generate:
+    summary: Regenerates templ code and the settings stylesheet
+    cmds:
+      - go tool templ generate
+      - task: css
+
+  build:
+    summary: Builds the application
+    cmds:
+      - task: "{{.GOOS}}:build"
+        vars:
+          EXTRA_TAGS: '{{.EXTRA_TAGS | default .DEFAULT_EXTRA_TAGS}}'
+
+  package:
+    summary: Packages a production build of the application
+    cmds:
+      - task: "{{.GOOS}}:package"
+
+  run:
+    summary: Runs the application
+    cmds:
+      - task: "{{.GOOS}}:run"
+
+  install:msix:tools:
+    summary: Installs tools required for Windows MSIX packaging
+    cmds:
+      - task: windows:install:msix:tools
+
+  setup:docker:
+    summary: Builds Docker image for cross-compilation (~800MB download)
+    cmds:
+      - task: common:setup:docker
