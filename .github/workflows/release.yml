@@ -58,7 +58,7 @@ jobs:
           ref: ${{ needs.release.outputs.sha }}
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -103,7 +103,7 @@ jobs:
           ref: ${{ needs.release.outputs.sha }}
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
