@@ -1,12 +1,12 @@
 {
 	"fixed": {
-		"file_version": "0.3.0",
-		"product_version": "0.3.0"
+		"file_version": "0.3.1",
+		"product_version": "0.3.1"
 	},
 	"info": {
 		"0409": {
-			"FileVersion": "0.3.0",
-			"ProductVersion": "0.3.0",
+			"FileVersion": "0.3.1",
+			"ProductVersion": "0.3.1",
 			"CompanyName": "bdeb1337",
 			"FileDescription": "Steam chat in a native window, with tray, notifications and voice",
 			"LegalCopyright": "© 2026 bdeb1337",

@@ -2,6 +2,17 @@
 
 All notable changes to this project are listed here.
 
+## [0.3.1](https://github.com/bdeb1337/steamchat/compare/v0.3.0...v0.3.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* open steam:// links in the Steam client ([0f1e18a](https://github.com/bdeb1337/steamchat/commit/0f1e18ab9d341030b31cc51f0971bfd2d410a611))
+* play Steam's message sound only for chat message notifications ([176012b](https://github.com/bdeb1337/steamchat/commit/176012b566aa7dd3ca50e9bb014927fd4984ea94))
+* **windows:** double-click the tray icon to open chat ([447fbc4](https://github.com/bdeb1337/steamchat/commit/447fbc4249af48cc6f635fc8582e3395927f1890))
+* **windows:** run the page scripts in the chat window ([1a91726](https://github.com/bdeb1337/steamchat/commit/1a9172631e1881168b08b3cded207beacb19b453))
+* **windows:** scale the tray icon to the system size ([9a2c82b](https://github.com/bdeb1337/steamchat/commit/9a2c82b80ca32e69a0057b28c7aaa95b749c5248))
+
 ## [0.3.0](https://github.com/bdeb1337/steamchat/compare/v0.2.2...v0.3.0) (2026-12-02)
 
 

@@ -14,7 +14,7 @@
     !define INFO_PRODUCTNAME "steamchat"
 !endif
 !ifndef INFO_PRODUCTVERSION
-    !define INFO_PRODUCTVERSION "0.3.0" ; x-release-please-version
+    !define INFO_PRODUCTVERSION "0.3.1" ; x-release-please-version
 !endif
 !ifndef INFO_COPYRIGHT
     !define INFO_COPYRIGHT "© 2026 bdeb1337"
