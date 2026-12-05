@@ -24,7 +24,7 @@ Windows and Linux builds are **untested**.
 
 ## installation
 
-Download the latest version from the [releases](https://github.com/bdeb1337/steamchat/releases/latest) page.
+Download the latest version from the [releases](https://github.com/bdeb1337/steamchat/releases/latest) page: a universal macOS app, a Windows installer and zips for x64 and Arm, and Linux binaries for x64 and Arm.
 
 ### macOS
 
@@ -34,6 +34,8 @@ brew install --cask bdeb1337/tap/steamchat
 ```
 
 ### Windows
+
+Run `steamchat-<version>-windows-setup.exe`. It installs for your user only, without an admin prompt. Or use Scoop:
 
 ```shell
 scoop bucket add bdeb-bucket https://github.com/bdeb1337/bdeb-bucket

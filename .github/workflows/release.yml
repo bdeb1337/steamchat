@@ -36,21 +36,12 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+  # Windows and Linux builds need no cgo (Linux uses the purego backend), so
+  # one Linux runner cross-compiles every architecture and the installer.
   build:
     needs: release
     if: ${{ github.server_url == 'https://github.com' && needs.release.outputs.build == 'true' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            name: windows-amd64
-          - os: ubuntu-latest
-            name: linux-amd64
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
+    runs-on: ubuntu-latest
     steps:
       - name: Check out code
         uses: actions/checkout@v6
@@ -63,29 +54,44 @@ jobs:
           go-version-file: go.mod
 
       # Without purego, the Linux CLI build needs the GTK and WebKit headers.
-      - name: Install Wails CLI
-        run: go install ${{ runner.os == 'Linux' && '-tags purego' || '' }} "github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}"
+      - name: Install Wails CLI and NSIS
+        run: |
+          go install -tags purego "github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}"
+          sudo apt-get update -q
+          sudo apt-get install -y -q nsis
 
-      - name: Build
+      - name: Build Windows
         env:
           TAG: ${{ needs.release.outputs.tag_name }}
         run: |
           mkdir -p dist
-          case "${{ matrix.name }}" in
-            windows-amd64)
-              wails3 task build
-              7z a "dist/steamchat-${TAG}-windows-amd64.zip" ./bin/steamchat.exe
-              ;;
-            linux-amd64)
-              wails3 task build
-              tar -czf "dist/steamchat-${TAG}-linux-amd64.tar.gz" -C bin steamchat
-              ;;
-          esac
+          for arch in amd64 arm64; do
+            wails3 task windows:build ARCH="$arch"
+            mv bin/steamchat.exe "bin/steamchat-$arch.exe"
+            (cd bin && cp "steamchat-$arch.exe" steamchat.exe && zip -q "../dist/steamchat-${TAG}-windows-$arch.zip" steamchat.exe && rm steamchat.exe)
+          done
+          # One per-user installer (no admin prompt) carrying both architectures.
+          wails3 generate webview2bootstrapper -dir build/windows/nsis
+          (cd build/windows/nsis && makensis -V2 \
+            -DWAILS_INSTALL_SCOPE=user -DREQUEST_EXECUTION_LEVEL=user \
+            -DARG_WAILS_AMD64_BINARY="$GITHUB_WORKSPACE/bin/steamchat-amd64.exe" \
+            -DARG_WAILS_ARM64_BINARY="$GITHUB_WORKSPACE/bin/steamchat-arm64.exe" \
+            project.nsi)
+          mv bin/steamchat-amd64_arm64-installer.exe "dist/steamchat-${TAG}-windows-setup.exe"
+
+      - name: Build Linux
+        env:
+          TAG: ${{ needs.release.outputs.tag_name }}
+        run: |
+          for arch in amd64 arm64; do
+            wails3 task linux:build ARCH="$arch" EXTRA_TAGS=purego
+            tar -czf "dist/steamchat-${TAG}-linux-$arch.tar.gz" -C bin steamchat
+          done
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: steamchat-${{ matrix.name }}
+          name: steamchat-windows-linux
           path: dist/*
           if-no-files-found: error
 
