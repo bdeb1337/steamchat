@@ -15,9 +15,11 @@ const (
 type Notification struct {
 	Title string `json:"title"`
 	Body  string `json:"body"`
-	// SteamSound is true when the page already played Steam's sound, so
-	// the native notification must be silent.
+	// SteamSound is true when the page already played Steam's sound.
 	SteamSound bool `json:"steamSound"`
+	// Silent is true when the native notification must not play a sound:
+	// Steam's sound already played, or it is a friend state change.
+	Silent bool `json:"silent"`
 }
 
 // parseNotificationPayload decodes and normalises a page notification payload.

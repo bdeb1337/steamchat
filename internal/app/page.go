@@ -62,14 +62,13 @@ func (a *App) handlePageMessage(raw string) {
 }
 
 func (a *App) notify(n steampage.Notification) {
-	log.Printf("steamchat: notify %s (steam sound %v)", n.Title, n.SteamSound)
+	log.Printf("steamchat: notify %s (steam sound %v, silent %v)", n.Title, n.SteamSound, n.Silent)
 	options := notifications.NotificationOptions{
 		ID:    fmt.Sprintf("steamchat-%d", time.Now().UnixNano()),
 		Title: n.Title,
 		Body:  n.Body,
 	}
-	if n.SteamSound {
-		// The page already played Steam's sound.
+	if n.Silent {
 		options.Sound = &notifications.NotificationSound{Silent: true}
 	}
 	if err := a.notifier.SendNotification(options); err != nil {

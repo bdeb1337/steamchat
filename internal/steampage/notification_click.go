@@ -18,10 +18,12 @@ func SteamSoundScript(enabled bool) string {
 // constructor's prototype, permission, and requestPermission surface without
 // relying on a visible web notification.
 //
-// Steam's page does not play its message sound in this WebView, so when
-// window.__steamchatSteamSound is true the shim plays it and reports whether
-// it did; the native notification is silent only then, so a failed play falls
-// back to the system sound.
+// Steam marks its notifications silent and plays a sound per type itself,
+// which does not work in this WebView. Chat messages (tags "message_" and
+// "groupmsg_") get Steam's message sound from the shim when
+// window.__steamchatSteamSound is true, and are silent only if it played, so
+// a failed play falls back to the system sound. Friend state notifications
+// (online, in game) are always silent, as Steam leaves them by default.
 func notificationClickScript() string {
 	return `(function () {
   ` + steamchatBridgeJS + `
@@ -29,12 +31,17 @@ func notificationClickScript() string {
   if (window.__steamchatNotifyInstalled) return;
   window.__steamchatNotifyInstalled = true;
 
-  function sendNotification(title, body, steamSound) {
+  function sendNotification(title, body, steamSound, silent) {
     window.__steamchatPost("steamchat:notify:" + JSON.stringify({
       title: String(title || ""),
       body: String(body || ""),
       steamSound: !!steamSound,
+      silent: !!silent,
     }));
+  }
+
+  function isChatMessage(tag) {
+    return /^(message|groupmsg)_/.test(String(tag || ""));
   }
 
   var steamSound = null;
@@ -55,7 +62,11 @@ func notificationClickScript() string {
 
   var NewNotification = function (title, options) {
     var body = options && options.body;
-    playSteamSound().then(function (played) { sendNotification(title, body, played); });
+    if (!isChatMessage(options && options.tag)) {
+      sendNotification(title, body, false, true);
+      return;
+    }
+    playSteamSound().then(function (played) { sendNotification(title, body, played, played); });
   };
 
   if (OriginalNotification) {

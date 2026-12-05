@@ -64,19 +64,20 @@ func TestParseNotificationPayload(t *testing.T) {
 }
 
 func TestNotificationPayloadSteamSound(t *testing.T) {
-	p, ok := parseNotificationPayload(`{"title":"a","body":"b","steamSound":true}`)
-	if !ok || !p.SteamSound {
-		t.Fatalf("steamSound not parsed: %+v, %v", p, ok)
+	p, ok := parseNotificationPayload(`{"title":"a","body":"b","steamSound":true,"silent":true}`)
+	if !ok || !p.SteamSound || !p.Silent {
+		t.Fatalf("steamSound/silent not parsed: %+v, %v", p, ok)
 	}
 	p, ok = parseNotificationPayload(`{"title":"a"}`)
-	if !ok || p.SteamSound {
-		t.Fatalf("steamSound should default to false: %+v", p)
+	if !ok || p.SteamSound || p.Silent {
+		t.Fatalf("steamSound and silent should default to false: %+v", p)
 	}
 }
 
 func TestNotificationScriptPlaysSteamSound(t *testing.T) {
 	script := notificationClickScript()
-	for _, f := range []string{steamMessageSoundURL, "__steamchatSteamSound !== true", "steamSound: !!steamSound", "1500"} {
+	for _, f := range []string{steamMessageSoundURL, "__steamchatSteamSound !== true", "steamSound: !!steamSound", "silent: !!silent", "1500",
+		"/^(message|groupmsg)_/", "sendNotification(title, body, false, true)"} {
 		if !strings.Contains(script, f) {
 			t.Errorf("notification script missing %q", f)
 		}
