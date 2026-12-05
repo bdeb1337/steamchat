@@ -2,6 +2,7 @@ package app
 
 import (
 	"log"
+	"runtime"
 	"time"
 
 	"github.com/bdeb1337/steamchat/internal/autostart"
@@ -50,6 +51,19 @@ func (a *App) createChatWindow() {
 			},
 		},
 	})
+
+	// Wails v3.1.0 on Windows only runs the JS option for inline HTML
+	// windows, so the page scripts are run after every finished navigation
+	// here, as macOS and Linux do natively. Each script guards its installer.
+	// ExecJS waits for wails:runtime:ready, which on Steam's page only our
+	// own page script posts, so the app marks the runtime ready first: Wails
+	// has injected its runtime core by the time this event fires.
+	if runtime.GOOS == "windows" {
+		a.chat.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) {
+			a.chat.HandleMessage("wails:runtime:ready")
+			a.chat.ExecJS(steampage.Scripts())
+		})
+	}
 
 	// Closing hides the window instead of destroying it. The hook runs before
 	// the default listener, and cancelling stops that listener from closing
