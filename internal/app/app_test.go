@@ -133,3 +133,28 @@ func TestDockIconHidden(t *testing.T) {
 		})
 	}
 }
+
+func TestScaleTrayIcon(t *testing.T) {
+	for _, name := range []string{"online-common.png", "invisible-unread-common.png"} {
+		data, err := trayIcons.ReadFile("trayicons/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, size := range []int{16, 20, 24, 32} {
+			out, err := scaleTrayIcon(data, size)
+			if err != nil {
+				t.Fatalf("%s at %d: %v", name, size, err)
+			}
+			img, err := png.Decode(bytes.NewReader(out))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if b := img.Bounds(); b.Dx() != size || b.Dy() != size {
+				t.Errorf("%s at %d: got %v", name, size, b)
+			}
+		}
+		if out, _ := scaleTrayIcon(data, 64); !bytes.Equal(out, data) {
+			t.Errorf("%s: a 64 px icon should be returned unchanged", name)
+		}
+	}
+}

@@ -11,8 +11,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bdeb1337/steamchat/internal/platform"
 	"github.com/bdeb1337/steamchat/internal/steampage"
 	"github.com/wailsapp/wails/v3/pkg/application"
+	xdraw "golang.org/x/image/draw"
 )
 
 // disconnectGrace is how long Steam may report its chat connection down
@@ -65,6 +67,13 @@ func (t *tray) setIcon(name string) {
 		return
 	}
 	if runtime.GOOS != "darwin" {
+		if size := platform.TrayIconSize(); size > 0 {
+			if scaled, err := scaleTrayIcon(icon, size); err == nil {
+				icon = scaled
+			} else {
+				log.Printf("steamchat: scale tray icon %s: %v", name, err)
+			}
+		}
 		t.icon.SetIcon(icon)
 		return
 	}
@@ -154,6 +163,25 @@ func padTrayIcon(data []byte, size int) ([]byte, error) {
 	dst := image.NewNRGBA(image.Rect(0, 0, size, size))
 	offset := image.Pt((size-b.Dx())/2, (size-b.Dy())/2)
 	draw.Draw(dst, b.Sub(b.Min).Add(offset), src, b.Min, draw.Src)
+	var out bytes.Buffer
+	if err := png.Encode(&out, dst); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// scaleTrayIcon resizes a PNG to a square of size pixels with a smooth
+// filter. Windows shrinks a larger tray PNG itself, and blurrily.
+func scaleTrayIcon(data []byte, size int) ([]byte, error) {
+	src, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	if b := src.Bounds(); b.Dx() == size && b.Dy() == size {
+		return data, nil
+	}
+	dst := image.NewNRGBA(image.Rect(0, 0, size, size))
+	xdraw.CatmullRom.Scale(dst, dst.Bounds(), src, src.Bounds(), xdraw.Src, nil)
 	var out bytes.Buffer
 	if err := png.Encode(&out, dst); err != nil {
 		return nil, err
