@@ -52,6 +52,10 @@ func (a *App) handlePageMessage(raw string) {
 			if err := a.wails.Browser.OpenURL(m.Dest); err != nil {
 				log.Printf("open external link: %v", err)
 			}
+		case steampage.LinkSteam:
+			if err := a.wails.Browser.OpenURL(m.Dest); err != nil {
+				log.Printf("open steam link: %v", err)
+			}
 		case steampage.LinkInApp:
 			a.chat.SetURL(m.Dest)
 			a.showChat()

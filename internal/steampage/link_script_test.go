@@ -15,6 +15,8 @@ func TestLinkClickScript(t *testing.T) {
 		`console.error("steamchat: message handler missing")`,
 		"_wails.invoke",
 		"window.open",
+		`addEventListener("navigate"`,
+		"/^steam:/i",
 		"preventDefault",
 		"stopPropagation",
 		"__steamchatLinkInstalled",

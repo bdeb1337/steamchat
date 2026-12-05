@@ -1,6 +1,9 @@
 package steampage
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestIsSteamDomain(t *testing.T) {
 	tests := []struct {
@@ -176,5 +179,53 @@ func TestClassifyLink(t *testing.T) {
 				t.Fatalf("classifyLink(%q) = (%q, %q), want (%q, %q)", test.url, action, dest, test.wantAction, test.wantDest)
 			}
 		})
+	}
+}
+
+func TestClassifySteamURL(t *testing.T) {
+	tests := []struct {
+		url        string
+		wantAction LinkAction
+		wantDest   string
+	}{
+		{"steam://joinlobby/570/109775241047236351/76561197960287930", LinkSteam, "steam://joinlobby/570/109775241047236351/76561197960287930"},
+		{"STEAM://joinlobby/570/1/2", LinkSteam, "STEAM://joinlobby/570/1/2"},
+		{"steam://joinparty/730/12345", LinkSteam, "steam://joinparty/730/12345"},
+		{"steam://rungame/730/76561197960287930", LinkSteam, "steam://rungame/730/76561197960287930"},
+		{"steam://rungame/730/76561197960287930/%2Bconnect%201.2.3.4%3A27015", LinkSteam, "steam://rungame/730/76561197960287930/%2Bconnect%201.2.3.4%3A27015"},
+		{"steam://run/440", LinkSteam, "steam://run/440"},
+		{"steam://rungameid/440", LinkSteam, "steam://rungameid/440"},
+		{"steam://store/440", LinkInApp, "https://store.steampowered.com/app/440"},
+		{"steam://viewfriendsgame/76561197960287930", LinkSteam, "steam://viewfriendsgame/76561197960287930"},
+		{"steam://broadcast/watch/76561197960287930", LinkInApp, "https://steamcommunity.com/broadcast/watch/76561197960287930"},
+		{"steam://remoteplay/connect/76561197960287930?appid=440&token=abc", LinkSteam, "steam://remoteplay/connect/76561197960287930?appid=440&token=abc"},
+		{"steam://openurl/https://store.steampowered.com/app/440", LinkInApp, "https://store.steampowered.com/app/440"},
+		{"steam://openurl_external/https://example.com/x", LinkExternal, "https://example.com/x"},
+		// Dropped: launch options, unknown commands, malformed IDs.
+		{"steam://run/440//-novid", LinkDrop, ""},
+		{"steam://run/440/-console", LinkDrop, ""},
+		{"steam://rungameid/440?x=1", LinkDrop, ""},
+		{"steam://rungame/730/1/a/b", LinkDrop, ""},
+		{"steam://rungame/730/1/", LinkDrop, ""},
+		{"steam://joinlobby/570/abc/2", LinkDrop, ""},
+		{"steam://joinlobby/570/1", LinkDrop, ""},
+		{"steam://install/440", LinkDrop, ""},
+		{"steam://uninstall/440", LinkDrop, ""},
+		{"steam://open/console", LinkDrop, ""},
+		{"steam://broadcast/start/1", LinkDrop, ""},
+		{"steam://openurl/javascript:alert(1)", LinkDrop, ""},
+		{"steam://openurl/file:///etc/passwd", LinkDrop, ""},
+		{"steam://run/440 -x", LinkDrop, ""},
+		{"steam://run/440\n", LinkDrop, ""},
+		{"steam://user@run/440", LinkDrop, ""},
+		{"steam://run/440#x", LinkDrop, ""},
+		{"steam://run/" + strings.Repeat("1", 21), LinkDrop, ""},
+		{"steam:run/440", LinkDrop, ""},
+	}
+	for _, test := range tests {
+		action, dest := classifyLink(test.url)
+		if action != test.wantAction || dest != test.wantDest {
+			t.Errorf("classifyLink(%q) = %q, %q; want %q, %q", test.url, action, dest, test.wantAction, test.wantDest)
+		}
 	}
 }

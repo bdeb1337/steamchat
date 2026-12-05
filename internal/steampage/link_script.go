@@ -1,7 +1,7 @@
 package steampage
 
-// linkClickScript routes non-in-app clicks and window.open calls to the host
-// for classification. Steam pages without a linkfilter stay in the chat
+// linkClickScript routes non-in-app clicks, window.open calls and steam://
+// navigations to the host for classification. Steam pages without a linkfilter stay in the chat
 // window. The installer is guarded so a second navigation cannot add another
 // click listener.
 func linkClickScript() string {
@@ -55,6 +55,18 @@ func linkClickScript() string {
       openInHost(url);
       return null;
     };
+
+    // Steam's chat sets window.location to steam:// links (join game, run
+    // game), which the web view cannot open. Hand them to the host instead.
+    if (window.navigation && typeof window.navigation.addEventListener === "function") {
+      window.navigation.addEventListener("navigate", function (event) {
+        var dest = event.destination && event.destination.url;
+        if (typeof dest === "string" && /^steam:/i.test(dest) && event.cancelable) {
+          event.preventDefault();
+          openInHost(dest);
+        }
+      });
+    }
   }
 
   if (!window.__steamchatBridgeReady && window.__steamchatHasPost()) {
