@@ -57,6 +57,9 @@ func newTray(a *App) *tray {
 	t.menu.AddSeparator()
 	t.menu.Add("Quit").OnClick(func(*application.Context) { a.quit() })
 	t.icon.SetMenu(t.menu)
+	// Windows convention (Steam does it too): double-clicking the tray icon
+	// opens the window. Only the Windows tray reports double-clicks.
+	t.icon.OnDoubleClick(a.showChat)
 	return t
 }
 
