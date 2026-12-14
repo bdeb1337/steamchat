@@ -2,6 +2,14 @@
 
 All notable changes to this project are listed here.
 
+## [0.3.2](https://github.com/bdeb1337/steamchat/compare/v0.3.1...v0.3.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump golang.org/x/image to 0.49.0 and golang.org/x/sys to 0.51.0 ([40ffc3c](https://github.com/bdeb1337/steamchat/commit/40ffc3c37bd2e3def04b2d12eccad3dd40af450c))
+* **macos:** keep the Steam sign-in by storing cross-site cookies ([b80967d](https://github.com/bdeb1337/steamchat/commit/b80967d5cd2000d4448d6bbb427279050cdec535))
+
 ## [0.3.1](https://github.com/bdeb1337/steamchat/compare/v0.3.0...v0.3.1) (2026-12-05)
 
 
