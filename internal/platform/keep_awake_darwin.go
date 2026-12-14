@@ -47,12 +47,37 @@ static int keepAwakeFeatures(WKPreferences* prefs) {
     return applied;
 }
 
+// allowCrossSiteCookies makes the data store keep cookies set by cross-site
+// requests, as Chromium (and the old Electron app) does. Steam's sign-in on
+// steamcommunity.com saves the long-lived refresh token on
+// login.steampowered.com through a cross-site request (jwt/finalizelogin).
+// WebKit drops that cookie unless tracking prevention is off and the accept
+// policy is "always", so the session could not be renewed and Steam asked to
+// sign in again every day or two. Returns a bit per setting applied.
+static int allowCrossSiteCookies(WKWebsiteDataStore* store) {
+    int applied = 0;
+    SEL itpSel = NSSelectorFromString(@"_setResourceLoadStatisticsEnabled:");
+    if ([store respondsToSelector:itpSel]) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(store, itpSel, NO);
+        applied |= 1;
+    }
+    WKHTTPCookieStore* cookies = store.httpCookieStore;
+    SEL acceptSel = NSSelectorFromString(@"_setCookieAcceptPolicy:completionHandler:");
+    if ([cookies respondsToSelector:acceptSel]) {
+        ((void (*)(id, SEL, NSHTTPCookieAcceptPolicy, id))objc_msgSend)(cookies, acceptSel, NSHTTPCookieAcceptPolicyAlways, ^{});
+        applied |= 2;
+    }
+    return applied;
+}
+
 static IMP originalWebViewInit = NULL;
 static int webViewInitFeatures = -1;
+static int webViewInitCookies = -1;
 
 static id webViewInitKeepAwake(id self, SEL cmd, NSRect frame, WKWebViewConfiguration* configuration) {
     if (configuration != nil) {
         webViewInitFeatures = keepAwakeFeatures(configuration.preferences);
+        webViewInitCookies = allowCrossSiteCookies(configuration.websiteDataStore);
     }
     return ((id (*)(id, SEL, NSRect, WKWebViewConfiguration*))originalWebViewInit)(self, cmd, frame, configuration);
 }
@@ -70,6 +95,10 @@ static bool installWebViewKeepAwake(void) {
 
 static int lastWebViewInitFeatures(void) {
     return webViewInitFeatures;
+}
+
+static int lastWebViewInitCookies(void) {
+    return webViewInitCookies;
 }
 
 static id appNapActivity = nil;
@@ -145,5 +174,8 @@ func KeepHiddenPageScheduled(nativeWindow unsafe.Pointer) {
 		log.Printf("steamchat: keep-awake hook did not run; a hidden chat page may be suspended")
 	default:
 		log.Printf("steamchat: keep-awake flags partly applied (%#x of %#x); a hidden chat page may be suspended", flags, keepAwakeFlagsAll)
+	}
+	if cookies := int(C.lastWebViewInitCookies()); cookies != 3 {
+		log.Printf("steamchat: cross-site cookies not fully allowed (%#x of 0x3); Steam may sign out after a day", cookies)
 	}
 }
