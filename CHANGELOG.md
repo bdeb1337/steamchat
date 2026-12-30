@@ -2,6 +2,13 @@
 
 All notable changes to this project are listed here.
 
+## [0.3.3](https://github.com/bdeb1337/steamchat/compare/v0.3.2...v0.3.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** bump Go to 1.27.5, Wails to v3.2.0, and dependencies ([75649ce](https://github.com/bdeb1337/steamchat/commit/75649ce79ce7faac5bb74e870c7d04d5cb427ea5))
+
 ## [0.3.2](https://github.com/bdeb1337/steamchat/compare/v0.3.1...v0.3.2) (2026-12-14)
 
 
