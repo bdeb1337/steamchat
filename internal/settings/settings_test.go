@@ -164,11 +164,13 @@ func TestSettingsPrefRejectsUnknownKeys(t *testing.T) {
 
 func TestSettingsPrefSaveFailureShowsRealValue(t *testing.T) {
 	h := newSettingsHarness(t, "darwin")
-	dir := filepath.Dir(h.confPath)
-	if err := os.Chmod(dir, 0o500); err != nil {
+	// Replace the config file with a directory so atomic save fails even as root.
+	if err := os.Remove(h.confPath); err != nil {
 		t.Fatal(err)
 	}
-	defer os.Chmod(dir, 0o700)
+	if err := os.Mkdir(h.confPath, 0o700); err != nil {
+		t.Fatal(err)
+	}
 
 	rec := h.do(http.MethodPost, "/settings/pref/start_minimized", url.Values{"value": {"on"}})
 	if rec.Code != http.StatusInternalServerError {

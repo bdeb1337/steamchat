@@ -171,14 +171,16 @@ func TestConfigSetKeepsMemoryWhenWriteFails(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	// Make the directory read-only so the temp file cannot be created.
-	if err := os.Chmod(dir, 0o500); err != nil {
+	// Replace the config file with a directory so atomic rename fails even as root.
+	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
-	defer os.Chmod(dir, 0o700)
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
 
 	if err := config.Set("start_minimized", true); err == nil {
-		t.Fatal("Set succeeded in a read-only directory")
+		t.Fatal("Set succeeded when target path is a directory")
 	}
 	if got := config.Get("start_minimized"); got != false {
 		t.Fatalf("start_minimized = %v after failed Set, want false", got)
