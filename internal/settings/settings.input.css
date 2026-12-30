@@ -2,13 +2,13 @@
 @source "./settings.templ";
 @source "./settings.go";
 
-@plugin "daisyui" {
+@plugin "../../.tools/daisyui.mjs" {
   themes: false;
   logs: false;
 }
 
 /* Steam friends/chat palette. */
-@plugin "daisyui/theme" {
+@plugin "../../.tools/daisyui-theme.mjs" {
   name: "steam";
   default: true;
   color-scheme: dark;

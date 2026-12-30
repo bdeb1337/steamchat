@@ -11,9 +11,14 @@ vars:
   # file dialogs. Wails' purego backend supports GTK 4.8, so Linux builds default
   # to it. Passing EXTRA_TAGS explicitly still overrides this.
   DEFAULT_EXTRA_TAGS: '{{ternary "purego" "" (eq .GOOS "linux")}}'
-  # Tailwind + daisyUI standalone CLI for the settings stylesheet (gitignored).
-  TAILWIND_EXTRA_VERSION: "v2.10.35"
-  TAILWIND_EXTRA: ".tools/tailwindcss-extra"
+  # Official Tailwind standalone CLI + daisyUI plugin files (gitignored in .tools).
+  TAILWIND_VERSION: "v4.3.5"
+  DAISYUI_VERSION: "v5.8.3"
+  TAILWIND: '.tools/tailwindcss{{if eq OS "windows"}}.exe{{end}}'
+  DAISYUI_MJS: ".tools/daisyui.mjs"
+  DAISYUI_THEME_MJS: ".tools/daisyui-theme.mjs"
+  DAISYUI_SHA256: "b1e758e7a719ca213ec51b2ebcc58678dd5b79a845b2853cb8a7426b53680762"
+  DAISYUI_THEME_SHA256: "e3dc6a029c5e98dadb1eb108aa7559dfc6dbe35b0334677093ce044f93e3197c"
 
 includes:
   common: ./build/Taskfile.yml
@@ -23,24 +28,46 @@ includes:
 
 tasks:
   tools:tailwind:
-    summary: Downloads the pinned tailwindcss-extra (Tailwind + daisyUI) into .tools
-    status:
-      - test -x {{.TAILWIND_EXTRA}}
-      - '{{.TAILWIND_EXTRA}} --help 2>&1 | head -1 | grep -q tailwindcss'
+    summary: Downloads the official Tailwind standalone CLI + daisyUI plugin files into .tools
     vars:
       TW_OS: '{{if eq OS "darwin"}}macos{{else if eq OS "windows"}}windows{{else}}linux{{end}}'
       TW_ARCH: '{{if eq ARCH "amd64"}}x64{{else}}arm64{{end}}'
       TW_EXT: '{{if eq OS "windows"}}.exe{{end}}'
+      TW_ASSET: 'tailwindcss-{{.TW_OS}}-{{.TW_ARCH}}{{.TW_EXT}}'
+      TW_SHA256: >-
+        {{if eq .TW_ASSET "tailwindcss-macos-arm64"}}f3f4f5d1727e2b693b8f1c9a1492b5dd87008c86ea286bee1589cb458e6235fc{{else if eq .TW_ASSET "tailwindcss-macos-x64"}}a63702686a3ed048b3135d84a73be49ea9d47f880c9b20e54b3ef60934ad8cdf{{else if eq .TW_ASSET "tailwindcss-linux-arm64"}}ffcd0d21dbd7c605dc12743ff0c0b47debc963c86b399674084c1c8f2c96ecad{{else if eq .TW_ASSET "tailwindcss-linux-x64"}}e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc{{else if eq .TW_ASSET "tailwindcss-windows-x64.exe"}}2803583268c53f4713e89943e211081fddb186c0a4a7d07b5c342c6ae853ec95{{end}}
+    status:
+      - test -x {{.TAILWIND}}
+      - test -f {{.DAISYUI_MJS}}
+      - test -f {{.DAISYUI_THEME_MJS}}
+      - |
+        sha() { command -v sha256sum >/dev/null 2>&1 && sha256sum -c - || shasum -a 256 -c -; }
+        printf '%s  %s\n%s  %s\n%s  %s\n' \
+          '{{.TW_SHA256}}' '{{.TAILWIND}}' \
+          '{{.DAISYUI_SHA256}}' '{{.DAISYUI_MJS}}' \
+          '{{.DAISYUI_THEME_SHA256}}' '{{.DAISYUI_THEME_MJS}}' | sha >/dev/null 2>&1
     cmds:
-      - mkdir -p .tools
-      - curl -fsSL -o {{.TAILWIND_EXTRA}} https://github.com/dobicinaitis/tailwind-cli-extra/releases/download/{{.TAILWIND_EXTRA_VERSION}}/tailwindcss-extra-{{.TW_OS}}-{{.TW_ARCH}}{{.TW_EXT}}
-      - chmod +x {{.TAILWIND_EXTRA}}
+      - |
+        set -eu
+        test -n '{{.TW_SHA256}}' || { echo "unsupported platform for tailwindcss: {{.TW_ASSET}}" >&2; exit 1; }
+        sha() { command -v sha256sum >/dev/null 2>&1 && sha256sum -c - || shasum -a 256 -c -; }
+        mkdir -p .tools
+        rm -f .tools/tailwindcss-extra .tools/tailwindcss-extra.exe
+        curl -fsSL -o '{{.TAILWIND}}.tmp' 'https://github.com/tailwindlabs/tailwindcss/releases/download/{{.TAILWIND_VERSION}}/{{.TW_ASSET}}'
+        printf '%s  %s\n' '{{.TW_SHA256}}' '{{.TAILWIND}}.tmp' | sha
+        chmod +x '{{.TAILWIND}}.tmp' && mv '{{.TAILWIND}}.tmp' '{{.TAILWIND}}'
+        curl -fsSL -o '{{.DAISYUI_MJS}}.tmp' 'https://github.com/saadeghi/daisyui/releases/download/{{.DAISYUI_VERSION}}/daisyui.mjs'
+        printf '%s  %s\n' '{{.DAISYUI_SHA256}}' '{{.DAISYUI_MJS}}.tmp' | sha
+        mv '{{.DAISYUI_MJS}}.tmp' '{{.DAISYUI_MJS}}'
+        curl -fsSL -o '{{.DAISYUI_THEME_MJS}}.tmp' 'https://github.com/saadeghi/daisyui/releases/download/{{.DAISYUI_VERSION}}/daisyui-theme.mjs'
+        printf '%s  %s\n' '{{.DAISYUI_THEME_SHA256}}' '{{.DAISYUI_THEME_MJS}}.tmp' | sha
+        mv '{{.DAISYUI_THEME_MJS}}.tmp' '{{.DAISYUI_THEME_MJS}}'
 
   css:
     summary: Builds the committed settings stylesheet
     deps: [tools:tailwind]
     cmds:
-      - '{{.TAILWIND_EXTRA}} -i internal/settings/settings.input.css -o internal/settings/static/settings.css --minify'
+      - '{{.TAILWIND}} -i internal/settings/settings.input.css -o internal/settings/static/settings.css --minify'
 
   generate:
     summary: Regenerates templ code and the settings stylesheet
