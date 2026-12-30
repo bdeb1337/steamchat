@@ -14,10 +14,10 @@
 #   docker run --rm -v $(pwd):/app wails-cross windows arm64
 
 # Debian 13 provides the GTK >= 4.14 API baseline used by the default Linux backend.
-FROM golang:1.26-trixie
+FROM golang:1.27-trixie
 
 ARG TARGETARCH
-ARG GARBLE_VERSION=v0.16.0
+ARG GARBLE_VERSION=v0.18.0
 
 # Install base tools, GCC, and GTK/WebKit dev packages
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -35,7 +35,7 @@ RUN go install mvdan.cc/garble@${GARBLE_VERSION}
 # Install Zig - automatically selects correct binary for host architecture.
 # The SHA-256 is fetched from Zig's official download manifest and verified
 # before extraction to protect against MITM or corrupted downloads.
-ARG ZIG_VERSION=0.14.0
+ARG ZIG_VERSION=0.15.1
 RUN ZIG_ARCH=$(case "${TARGETARCH}" in arm64) echo "aarch64" ;; *) echo "x86_64" ;; esac) && \
     ZIG_FILE="zig-linux-${ZIG_ARCH}-${ZIG_VERSION}.tar.xz" && \
     curl -fSL "https://ziglang.org/download/${ZIG_VERSION}/${ZIG_FILE}" -o "/tmp/${ZIG_FILE}" && \
