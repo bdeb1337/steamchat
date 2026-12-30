@@ -49,7 +49,7 @@ Settings are saved to `~/.config/steamchat/steamchat.conf` (`%AppData%\steamchat
 ## building
 
 ```shell
-go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
 go test ./...      # add -tags purego on Linux
 wails3 package     # macOS: bin/steamchat.app
 wails3 build       # Windows and Linux

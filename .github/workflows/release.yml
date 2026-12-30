@@ -17,7 +17,7 @@ permissions:
   pull-requests: write
 
 env:
-  WAILS_VERSION: v3.1.0
+  WAILS_VERSION: v3.2.0
 
 jobs:
   release:
